@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>正德壇 歲末平安齋 賓果抽號</title>
+<style>
+  :root { --navy:#1F3A5F; --gold:#C9A227; --cream:#FBF7EC; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+         background:var(--cream); color:var(--navy); text-align:center; padding:12px; }
+  h1 { font-size:clamp(18px,3vw,30px); margin:4px 0 6px; letter-spacing:2px; }
+  #big { font-size:clamp(110px,26vw,300px); font-weight:900; line-height:1.05;
+         color:var(--navy); height:1.15em; }
+  #big.pop { animation:pop .35s ease; }
+  @keyframes pop { 0%{transform:scale(.6);opacity:.2} 100%{transform:scale(1);opacity:1} }
+  .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:6px 0 8px; }
+  button { font-size:clamp(18px,2.4vw,26px); padding:12px 26px; border-radius:12px; border:0;
+           background:var(--navy); color:#fff; font-weight:bold; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--navy); border:2px solid var(--navy); }
+  button:active { transform:scale(.97); }
+  #info { font-size:clamp(15px,1.8vw,20px); margin:2px 0 8px; }
+  #grid { display:grid; grid-template-columns:repeat(15,1fr); gap:5px; max-width:1100px; margin:0 auto; }
+  .cell { aspect-ratio:1/1; display:flex; align-items:center; justify-content:center;
+          background:#fff; border:1px solid #dfd6bd; border-radius:8px;
+          font-size:clamp(12px,1.7vw,22px); font-weight:bold; color:var(--navy); }
+  .cell.hit { background:var(--navy); color:var(--gold); border-color:var(--navy); }
+  .cell.last { outline:4px solid var(--gold); }
+  #hist { font-size:clamp(13px,1.5vw,18px); margin:8px auto 0; max-width:1100px; word-break:break-all; color:#5a5a5a; }
+  #auto { font-size:16px; }
+</style>
+</head>
+<body>
+<h1>正德壇 歲末平安齋　賓果抽號（1～75）</h1>
+<div id="big">—</div>
+<div class="btns">
+  <button id="draw">抽 號（空白鍵）</button>
+  <button id="undo" class="ghost">撤銷上一號</button>
+  <button id="reset" class="ghost">重新開始</button>
+  <label style="display:flex;align-items:center;gap:6px;font-size:16px">
+    <input type="checkbox" id="auto"> 自動抽（每 5 秒）
+  </label>
+</div>
+<div id="info">已抽 0 / 75　剩 75 號</div>
+<div id="grid"></div>
+<div id="hist"></div>
+
+<script>
+(function(){
+  const MAX = 75;
+  let pool = [], drawn = [];
+  const big = document.getElementById('big');
+  const info = document.getElementById('info');
+  const grid = document.getElementById('grid');
+  const hist = document.getElementById('hist');
+  const auto = document.getElementById('auto');
+  let timer = null;
+
+  for (let i = 1; i <= MAX; i++) { const d = document.createElement('div'); d.className='cell'; d.id='c'+i; d.textContent=i; grid.appendChild(d); }
+
+  function render() {
+    for (let i = 1; i <= MAX; i++) document.getElementById('c'+i).classList.remove('hit','last');
+    drawn.forEach(n => document.getElementById('c'+n).classList.add('hit'));
+    if (drawn.length) document.getElementById('c'+drawn[drawn.length-1]).classList.add('last');
+    info.textContent = `已抽 ${drawn.length} / ${MAX}　剩 ${MAX - drawn.length} 號`;
+    hist.textContent = drawn.length ? '已抽：' + drawn.map(n => String(n).padStart(2,'0')).join('、') : '';
+  }
+
+  function reset() {
+    pool = []; for (let i = 1; i <= MAX; i++) pool.push(i);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+    drawn = []; big.textContent = '—'; render();
+  }
+
+  function draw() {
+    if (!pool.length) { big.textContent = '完'; info.textContent = '75 個號碼都抽完了'; return; }
+    const n = pool.pop();
+    drawn.push(n);
+    big.textContent = n;
+    big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+    render();
+    if (!pool.length) { big.textContent = '完'; auto.checked = false; stopAuto(); }
+  }
+
+  function undo() {
+    if (!drawn.length) return;
+    const n = drawn.pop(); pool.push(n);
+    big.textContent = drawn.length ? drawn[drawn.length-1] : '—';
+    render();
+  }
+
+  function stopAuto(){ if (timer) { clearInterval(timer); timer = null; } }
+  auto.addEventListener('change', () => {
+    stopAuto();
+    if (auto.checked) timer = setInterval(draw, 5000);
+  });
+
+  document.getElementById('draw').addEventListener('click', draw);
+  document.getElementById('undo').addEventListener('click', undo);
+  document.getElementById('reset').addEventListener('click', () => { if (confirm('要重新開始（清空全部號碼）嗎？')) { auto.checked=false; stopAuto(); reset(); } });
+  document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); draw(); } });
+  big.addEventListener('click', draw);
+
+  reset();
+})();
+</script>
+</body>
+</html>
