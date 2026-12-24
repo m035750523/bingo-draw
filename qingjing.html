@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>常清靜經 賓果抽詞</title>
+<style>
+  :root { --navy:#1F3A5F; --gold:#C9A227; --cream:#FBF7EC; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+         background:var(--cream); color:var(--navy); text-align:center; padding:12px; }
+  h1 { font-size:clamp(16px,2.6vw,26px); margin:4px 0 6px; letter-spacing:2px; }
+  #big { font-size:clamp(44px,11vw,150px); font-weight:900; line-height:1.15; min-height:1.2em;
+         letter-spacing:6px; }
+  #big.pop { animation:pop .35s ease; }
+  @keyframes pop { 0%{transform:scale(.6);opacity:.2} 100%{transform:scale(1);opacity:1} }
+  .btns { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:6px 0 8px; }
+  button { font-size:clamp(17px,2.2vw,24px); padding:12px 24px; border-radius:12px; border:0;
+           background:var(--navy); color:#fff; font-weight:bold; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--navy); border:2px solid var(--navy); }
+  button:active { transform:scale(.97); }
+  #info { font-size:clamp(15px,1.8vw,20px); margin:2px 0 8px; }
+  #grid { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; max-width:1200px; margin:0 auto; }
+  @media (max-width:700px){ #grid{ grid-template-columns:repeat(3,1fr);} }
+  .cell { display:flex; align-items:center; justify-content:center; text-align:center;
+          min-height:46px; padding:4px 2px; background:#fff; border:1px solid #dfd6bd; border-radius:8px;
+          font-size:clamp(13px,1.7vw,22px); font-weight:bold; color:var(--navy); }
+  .cell.hit { background:var(--navy); color:var(--gold); border-color:var(--navy); }
+  .cell.last { outline:4px solid var(--gold); }
+  #hist { font-size:clamp(13px,1.5vw,18px); margin:8px auto 0; max-width:1200px; color:#5a5a5a; line-height:1.6; }
+  label { display:flex; align-items:center; gap:6px; font-size:16px; }
+</style>
+</head>
+<body>
+<h1>常清靜經　賓果抽詞</h1>
+<div id="big">—</div>
+<div class="btns">
+  <button id="draw">抽 詞（空白鍵）</button>
+  <button id="undo" class="ghost">撤銷上一個</button>
+  <button id="reset" class="ghost">重新開始</button>
+  <label><input type="checkbox" id="auto"> 自動抽（每 8 秒）</label>
+</div>
+<div id="info">已抽 0 / 74　剩 74 個</div>
+<div id="grid"></div>
+<div id="hist"></div>
+
+<script>
+(function(){
+  const PHRASES = ["大道無形","生育天地","大道無情","運行日月","大道無名","長養萬物",
+    "強名曰道","有清有濁","有動有靜","天清地濁","天動地靜","男清女濁",
+    "男動女靜","降本流末","清者濁之源","動者靜之基","人能常清靜","天地悉皆歸",
+    "人神好清","心擾之","人心好靜","欲牽之","遣其欲","心自靜",
+    "澄其心","神自清","六欲不生","三毒消滅","心未澄","欲未遣",
+    "內觀其心","心無其心","外觀其形","形無其形","遠觀其物","物無其物",
+    "三者既悟","唯見於空","觀空亦空","空無所空","所空既無","無無亦無",
+    "湛然常寂","寂無所寂","欲豈能生","即是真靜","真常應物","真常得性",
+    "常應常靜","常清靜矣","漸入真道","名為得道","實無所得","為化眾生",
+    "可傳聖道","上士無爭","下士好爭","上德不德","下德執德","不明道德",
+    "為有妄心","驚其神","著萬物","生貪求","即是煩惱","煩惱妄想",
+    "憂苦身心","便遭濁辱","流浪生死","常沉苦海","永失真道","真常之道",
+    "悟者自得","得悟道者"];
+  const N = PHRASES.length;
+  let pool = [], drawn = [], timer = null;
+  const big = document.getElementById('big'), info = document.getElementById('info');
+  const grid = document.getElementById('grid'), hist = document.getElementById('hist');
+  const auto = document.getElementById('auto');
+
+  PHRASES.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'cell'; d.id = 'c' + i;
+    d.textContent = p; d.dataset.p = p; grid.appendChild(d);
+  });
+
+  function render() {
+    for (let i = 0; i < N; i++) document.getElementById('c' + i).classList.remove('hit','last');
+    drawn.forEach(p => { const i = PHRASES.indexOf(p); document.getElementById('c' + i).classList.add('hit'); });
+    if (drawn.length) document.getElementById('c' + PHRASES.indexOf(drawn[drawn.length-1])).classList.add('last');
+    info.textContent = `已抽 ${drawn.length} / ${N}　剩 ${N - drawn.length} 個`;
+    hist.textContent = drawn.length ? '已抽：' + drawn.join('、') : '';
+  }
+
+  function reset() {
+    pool = PHRASES.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+    drawn = []; big.textContent = '—'; render();
+  }
+
+  function draw() {
+    if (!pool.length) { big.textContent = '完'; info.textContent = N + ' 個詞都抽完了'; return; }
+    const p = pool.pop(); drawn.push(p);
+    big.textContent = p;
+    big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+    render();
+    if (!pool.length) { auto.checked = false; stopAuto(); }
+  }
+
+  function undo() {
+    if (!drawn.length) return;
+    pool.push(drawn.pop());
+    big.textContent = drawn.length ? drawn[drawn.length-1] : '—';
+    render();
+  }
+
+  function stopAuto(){ if (timer) { clearInterval(timer); timer = null; } }
+  auto.addEventListener('change', () => { stopAuto(); if (auto.checked) timer = setInterval(draw, 8000); });
+
+  document.getElementById('draw').addEventListener('click', draw);
+  document.getElementById('undo').addEventListener('click', undo);
+  document.getElementById('reset').addEventListener('click', () => { if (confirm('要重新開始（清空全部）嗎？')) { auto.checked=false; stopAuto(); reset(); } });
+  document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); draw(); } });
+  big.addEventListener('click', draw);
+  reset();
+})();
+</script>
+</body>
+</html>
